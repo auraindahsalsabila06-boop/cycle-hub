@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cycle Hub - Penyewaan Sepeda Kampus UNNES</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                            accent: '#eab308'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet OpenStreetMap CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(229, 231, 235, 0.8);
+        }
+        .pulse-emerald {
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+            animation: pulse-green 2s infinite;
+        }
+        @keyframes pulse-green {
+            0% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #16a34a;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen relative antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- TOP OPERATIONAL BANNER -->
+    <div id="statusBanner" class="bg-brand-900 text-white text-xs md:text-sm py-2 px-4 shadow-inner">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex items-center gap-3">
+                <span id="statusIndicator" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span class="font-medium" id="statusText">Memuat Status Operasional...</span>
+                <!-- Timer Hitung Mundur Operasional Toko Real-time -->
+                <span class="bg-brand-800 border border-brand-700 text-brand-200 text-xs px-2.5 py-0.5 rounded-full font-mono font-semibold" id="storeOpTimer">
+                    <i class="fa-solid fa-hourglass-half text-brand-accent mr-1"></i> <span id="storeOpTimerText">00:00:00</span>
+                </span>
+            </div>
+            <div class="flex items-center gap-4 text-slate-200 text-xs">
+                <span><i class="fa-regular font-semibold fa-clock text-brand-accent mr-1"></i> Jam Buka: Sen-Jum (15.00-21.00) | Sab-Min (06.00-19.00)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN NAVBAR -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="w-12 h-12 bg-gradient-to-tr from-brand-600 to-emerald-400 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-brand-500/30 group-hover:scale-105 transition-transform duration-300">
+                        <i class="fa-solid fa-bicycle text-2xl"></i>
+                    </div>
+                    <div>
+                        <span class="text-2xl font-black tracking-tight text-slate-900 flex items-center">
+                            Cycle<span class="text-brand-600">Hub</span>
+                            <span class="ml-2 text-[10px] font-bold bg-brand-100 text-brand-800 px-2 py-0.5 rounded-full border border-brand-200">UNNES</span>
+                        </span>
+                        <p class="text-[11px] text-slate-500 font-medium -mt-1">Eco-Friendly Campus Mobility</p>
+                    </div>
+                </a>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden lg:flex items-center space-x-1 xl:space-x-2 font-medium text-sm text-slate-600">
+                    <a href="#beranda" class="px-3 py-2 rounded-lg hover:text-brand-600 hover:bg-brand-50 transition">Beranda</a>
+                    <a href="#tentang" class="px-3 py-2 rounded-lg hover:text-brand-600 hover:bg-brand-50 transition">Tentang Kami</a>
+                    <a href="#katalog" class="px-3 py-2 rounded-lg hover:text-brand-600 hover:bg-brand-50 transition">Katalog Sepeda</a>
+                    <a href="#pemesanan" class="px-3 py-2 rounded-lg hover:text-brand-600 hover:bg-brand-50 transition">Pemesanan</a>
+                    <a href="#tracking" class="px-3 py-2 rounded-lg hover:text-brand-600 hover:bg-brand-50 transition flex items-center gap-1">
+                        <i class="fa-solid fa-location-dot text-rose-500"></i> GPS & Timer
+                    </a>
+                    <a href="#loyalitas" class="px-3 py-2 rounded-lg hover:text-brand-600 hover:bg-brand-50 transition">Loyalitas & Ulasan</a>
+                    <a href="#sop" class="px-3 py-2 rounded-lg hover:text-brand-600 hover:bg-brand-50 transition">SOP & Rules</a>
+                </nav>
+
+                <!-- Header CTA Button -->
+                <div class="hidden sm:flex items-center gap-3">
+                    <a href="#pemesanan" class="bg-brand-600 hover:bg-brand-700 text-white font-semibold px-5 py-2.5 rounded-xl shadow-md shadow-brand-600/20 hover:shadow-lg transition-all duration-300 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-check text-sm"></i>
+                        <span>Sewa Sepeda</span>
+                    </a>
+                </div>
+
+                <!-- Mobile Menu Toggle Button -->
+                <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:text-brand-600 hover:bg-slate-100 focus:outline-none">
+                    <i class="fa-solid fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div id="mobileMenu" class="hidden lg:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-6 space-y-2">
+            <a href="#beranda" class="mobile-link block px-3 py-2 rounded-md font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Beranda</a>
+            <a href="#tentang" class="mobile-link block px-3 py-2 rounded-md font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Tentang Kami</a>
+            <a href="#katalog" class="mobile-link block px-3 py-2 rounded-md font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Katalog Sepeda</a>
+            <a href="#pemesanan" class="mobile-link block px-3 py-2 rounded-md font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Pemesanan & Tarif</a>
+            <a href="#tracking" class="mobile-link block px-3 py-2 rounded-md font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">GPS & Timer Live</a>
+            <a href="#loyalitas" class="mobile-link block px-3 py-2 rounded-md font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Loyalitas & Ulasan</a>
+            <a href="#sop" class="mobile-link block px-3 py-2 rounded-md font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">SOP & Denda</a>
+            <div class="pt-2">
+                <a href="#pemesanan" class="mobile-link w-full text-center block bg-brand-600 text-white font-semibold py-2.5 rounded-xl shadow">Sewa Sepeda Sekarang</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-brand-50 via-white to-slate-50 py-16 lg:py-24">
+        <!-- Background decorative vectors -->
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-brand-200/50 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 -left-20 w-80 h-80 bg-emerald-100/60 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                <!-- Left Content -->
+                <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 bg-brand-100/80 border border-brand-200 text-brand-800 text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full shadow-sm">
+                        <i class="fa-solid fa-leaf text-brand-600"></i>
+                        <span>Inovasi Transportasi Hijau Area Kampus Garuda UNNES</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-tight tracking-tight">
+                        Jelajahi Kampus UNNES <br class="hidden sm:inline">
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 via-emerald-600 to-teal-600">Lebih Praktis & Seru!</span>
+                    </h1>
+
+                    <p class="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                        Layanan sewa sepeda berbasis online pertama di kawasan UNNES. Pilihan unit terawat, bebas antre, tarif bersahabat mahasiswa, lengkap dengan sistem pengingat waktu otomatis dan pelacakan GPS terintegrasi.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+                        <a href="#pemesanan" class="w-full sm:w-auto bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-4 rounded-2xl shadow-lg shadow-brand-600/30 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-3 text-base">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>Sewa Sepeda Sekarang</span>
+                        </a>
+                        <a href="#katalog" class="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-700 font-bold px-8 py-4 rounded-2xl border border-slate-300 shadow-sm transition-all duration-200 flex items-center justify-center gap-2 text-base">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Cek Ketersediaan (21 Unit)</span>
+                        </a>
+                    </div>
+
+                    <!-- Highlight Badges -->
+                    <div class="pt-6 grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-slate-200/80 text-left">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-brand-100 flex items-center justify-center text-brand-700 shrink-0">
+                                <i class="fa-solid fa-bottle-water text-lg"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-xs sm:text-sm">Bonus Air Mineral</h4>
+                                <p class="text-[11px] text-slate-500">Gratis 1 botol / sewa</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-brand-100 flex items-center justify-center text-brand-700 shrink-0">
+                                <i class="fa-solid fa-satellite-dish text-lg"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-xs sm:text-sm">Pelacakan GPS Live</h4>
+                                <p class="text-[11px] text-slate-500">Aman & Terpantau</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 col-span-2 sm:col-span-1">
+                            <div class="w-10 h-10 rounded-xl bg-brand-100 flex items-center justify-center text-brand-700 shrink-0">
+                                <i class="fa-solid fa-gift text-lg"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-xs sm:text-sm">Program Loyalitas</h4>
+                                <p class="text-[11px] text-slate-500">Sewa 10 Hari, Gratis Ke-11</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Graphic Interactive Mockup -->
+                <div class="lg:col-span-5 relative">
+                    <div class="relative mx-auto max-w-md lg:max-w-none">
+                        <!-- Main Card -->
+                        <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-2xl relative z-10 border border-slate-700">
+                            <div class="flex justify-between items-center pb-4 border-b border-slate-700/80">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-3 h-3 rounded-full bg-rose-500"></div>
+                                    <div class="w-3 h-3 rounded-full bg-amber-500"></div>
+                                    <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                                </div>
+                                <span class="text-xs font-mono text-slate-400 bg-slate-800 px-2 py-1 rounded">Garuda UNNES Hub</span>
+                            </div>
+
+                            <div class="py-6 text-center">
+                                <div class="w-24 h-24 mx-auto bg-gradient-to-tr from-brand-500 to-emerald-400 rounded-full flex items-center justify-center shadow-lg shadow-brand-500/50 mb-4 animate-bounce">
+                                    <i class="fa-solid fa-bicycle text-4xl text-white"></i>
+                                </div>
+                                <h3 class="text-xl font-bold">21 Unit Sepeda Siap Jalan</h3>
+                                <p class="text-xs text-slate-400 mt-1">Reguler Laki-laki, Perempuan & Tandem Dual-Rider</p>
+                            </div>
+
+                            <!-- Live Counter Widget -->
+                            <div class="grid grid-cols-3 gap-2 bg-slate-800/80 rounded-2xl p-3 text-center border border-slate-700/50">
+                                <div class="p-2">
+                                    <p class="text-[10px] text-slate-400 uppercase font-semibold">Pria</p>
+                                    <p class="text-lg font-bold text-emerald-400">7 Unit</p>
+                                </div>
+                                <div class="p-2 border-x border-slate-700/60">
+                                    <p class="text-[10px] text-slate-400 uppercase font-semibold">Wanita</p>
+                                    <p class="text-lg font-bold text-emerald-400">7 Unit</p>
+                                </div>
+                                <div class="p-2">
+                                    <p class="text-[10px] text-slate-400 uppercase font-semibold">Tandem</p>
+                                    <p class="text-lg font-bold text-amber-400">7 Unit</p>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 pt-4 border-t border-slate-700/80 flex justify-between items-center text-xs">
+                                <span class="text-slate-400"><i class="fa-solid fa-map-pin text-rose-400 mr-1"></i> Pos Utama: Garuda UNNES</span>
+                                <span class="text-emerald-400 font-semibold bg-emerald-950/80 border border-emerald-800 px-2.5 py-1 rounded-md">Mulai Rp8.000</span>
+                            </div>
+                        </div>
+
+                        <!-- Floating Accent Card -->
+                        <div class="absolute -bottom-6 -left-6 bg-white rounded-2xl p-4 shadow-xl border border-slate-100 hidden sm:flex items-center gap-4 z-20 max-w-xs animate-pulse">
+                            <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-trophy text-2xl"></i>
+                            </div>
+                            <div>
+                                <h5 class="text-xs font-bold text-slate-800">Bonus Loyalitas!</h5>
+                                <p class="text-[11px] text-slate-500">Sewa 10 hari gratis 1 jam penyewaan berikutnya.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION ABOUT / TENTANG KAMI & SOLUSI INOVATIF -->
+    <section id="tentang" class="py-16 bg-white border-y border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <h2 class="text-3xl font-black text-slate-900 mt-1 sm:text-4xl">Mengapa Memilih Cycle Hub?</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Point 1 -->
+                <div class="bg-slate-50 p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                    <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center text-xl font-bold mb-4">
+                        <i class="fa-solid fa-wrench"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800">Terawat & Fleksibel</h3>
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                        Cycle Hub hadir dengan perawatan rutin dan jam sewa yang luas hingga malam hari dan akhir pekan.
+                    </p>
+                </div>
+
+                <!-- Point 2 -->
+                <div class="bg-slate-50 p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                    <div class="w-12 h-12 bg-emerald-100 text-brand-600 rounded-2xl flex items-center justify-center text-xl font-bold mb-4">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800">Proses Cepat Via Web</h3>
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                        Cek ketersediaan, pilih variasi sepeda, dan pesan langsung dari website Cycle Hub sebelum Anda tiba di Garuda UNNES.
+                    </p>
+                </div>
+
+                <!-- Point 3 -->
+                <div class="bg-slate-50 p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                    <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center text-xl font-bold mb-4">
+                        <i class="fa-solid fa-seedling"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-800">Gaya Hidup Hijau</h3>
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                        Mendukung keberlanjutan lingkungan kawasan kampus UNNES dengan menekan angka emisi motor serta mendorong aktivitas olahraga yang menyenangkan bersama teman.
+                    </p>
+                </div>
+            </div>
+
+            <!-- VISI & MISI CYCLE HUB -->
+            <div class="mt-12 bg-slate-50 border border-slate-200 rounded-3xl p-8 shadow-sm">
+                <div class="text-center max-w-2xl mx-auto mb-8">
+                    <span class="text-xs font-extrabold text-brand-600 uppercase tracking-widest">Komitmen Layanan</span>
+                    <h3 class="text-2xl font-black text-slate-900 mt-1">Visi & Misi Cycle Hub</h3>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                    <!-- Visi -->
+                    <div class="lg:col-span-4 bg-brand-600 text-white rounded-2xl p-6 flex flex-col justify-center shadow-md">
+                        <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-eye"></i>
+                        </div>
+                        <h4 class="text-xs font-bold uppercase tracking-widest text-brand-100">Visi Utama</h4>
+                        <p class="text-lg font-bold mt-2 leading-snug">
+                            Menjadi layanan penyewaan sepeda berbasis website yang praktis, terjangkau, dan mudah diakses oleh mahasiswa UNNES.
+                        </p>
+                    </div>
+
+                    <!-- Misi List -->
+                    <div class="lg:col-span-8 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+                        <h4 class="text-xs font-bold uppercase tracking-widest text-brand-700 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-bullseye"></i> Misi Operasional
+                        </h4>
+                        <ul class="space-y-3 text-xs sm:text-sm text-slate-700">
+                            <li class="flex items-start gap-3">
+                                <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span>Menyediakan pilihan sepeda yang beragam, berkualitas, dan terawat secara rutin.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span>Memberikan layanan penyewaan dengan harga yang terjangkau dan durasi yang fleksibel.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span>Memanfaatkan website untuk mempermudah pemesanan, pembayaran, dan pengelolaan penyewaan.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                <span>Memberikan pelayanan yang responsif serta menjaga keamanan dan kenyamanan pelanggan.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span>
+                                <span>Mengembangkan layanan secara berkelanjutan sesuai dengan kebutuhan pelanggan.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- KATALOG SEPEDA SECTION -->
+    <section id="katalog" class="py-16 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <span class="text-xs font-bold text-brand-600 uppercase tracking-widest">Variasi Pilihan</span>
+                <h2 class="text-3xl font-black text-slate-900 mt-1 sm:text-4xl">Katalog Sepeda Cycle Hub</h2>
+                <p class="text-slate-600 text-sm mt-2">Total 21 unit sepeda berkualitas siap menemani aktivitas santai dan olahraga Anda.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Sepeda Pria -->
+                <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition duration-300 flex flex-col justify-between">
+                    <div>
+                        <div class="bg-gradient-to-tr from-slate-800 to-slate-700 p-8 text-center text-white relative">
+                            <span class="absolute top-4 right-4 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                                Total 7 Unit
+                            </span>
+                            <div class="w-20 h-20 mx-auto bg-white/10 rounded-2xl flex items-center justify-center text-4xl mb-3">
+                                <i class="fa-solid fa-person-biking text-emerald-400"></i>
+                            </div>
+                            <h3 class="text-xl font-extrabold">Sepeda Reguler (Pria)</h3>
+                            <p class="text-xs text-slate-300 mt-1">Desain gagah & rangka kokoh</p>
+                        </div>
+                        <div class="p-6 space-y-3 text-xs text-slate-600">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Frame sporty ergonoimic</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Rem cakram responsif & ban MTB</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Bonus 1 Botol Air Mineral</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-6 pb-6 pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase font-semibold">Mulai Dari</p>
+                            <p class="text-lg font-black text-brand-600">Rp8.000 <span class="text-xs text-slate-400 font-normal">/30m</span></p>
+                        </div>
+                        <a href="#pemesanan" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition">Pesan Ini</a>
+                    </div>
+                </div>
+
+                <!-- Sepeda Wanita -->
+                <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition duration-300 flex flex-col justify-between">
+                    <div>
+                        <div class="bg-gradient-to-tr from-emerald-800 to-teal-700 p-8 text-center text-white relative">
+                            <span class="absolute top-4 right-4 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                                Total 7 Unit
+                            </span>
+                            <div class="w-20 h-20 mx-auto bg-white/10 rounded-2xl flex items-center justify-center text-4xl mb-3">
+                                <i class="fa-solid fa-person-biking text-teal-300"></i>
+                            </div>
+                            <h3 class="text-xl font-extrabold">Sepeda Reguler (Wanita)</h3>
+                            <p class="text-xs text-teal-100 mt-1">Dilengkapi keranjang depan manis</p>
+                        </div>
+                        <div class="p-6 space-y-3 text-xs text-slate-600">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Rangka step-through mudah dinaiki</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Sadel empuk & keranjang bawaan</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Bonus 1 Botol Air Mineral</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-6 pb-6 pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase font-semibold">Mulai Dari</p>
+                            <p class="text-lg font-black text-brand-600">Rp8.000 <span class="text-xs text-slate-400 font-normal">/30m</span></p>
+                        </div>
+                        <a href="#pemesanan" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition">Pesan Ini</a>
+                    </div>
+                </div>
+
+                <!-- Sepeda Tandem -->
+                <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition duration-300 flex flex-col justify-between">
+                    <div>
+                        <div class="bg-gradient-to-tr from-amber-700 to-amber-600 p-8 text-center text-white relative">
+                            <span class="absolute top-4 right-4 bg-amber-400/20 border border-amber-300/30 text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                                Total 7 Unit
+                            </span>
+                            <div class="w-20 h-20 mx-auto bg-white/10 rounded-2xl flex items-center justify-center text-4xl mb-3">
+                                <i class="fa-solid fa-users text-amber-200"></i>
+                            </div>
+                            <h3 class="text-xl font-extrabold">Sepeda Tandem Dual</h3>
+                            <p class="text-xs text-amber-100 mt-1">Gowes berdua makin menyenangkan</p>
+                        </div>
+                        <div class="p-6 space-y-3 text-xs text-slate-600">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Kapasitas 2 pengendara sekaligus</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Frame panjang ekstra kuat & stabil</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-check text-brand-600"></i>
+                                <span>Bonus Air Mineral Untuk Berdua</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-6 pb-6 pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase font-semibold">Mulai Dari</p>
+                            <p class="text-lg font-black text-amber-600">Rp12.000 <span class="text-xs text-slate-400 font-normal">/30m</span></p>
+                        </div>
+                        <a href="#pemesanan" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition">Pesan Ini</a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- INTERACTIVE BOOKING & FORM CALCULATOR -->
+    <section id="pemesanan" class="py-16 bg-white border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+                
+                <!-- Form Column -->
+                <div class="lg:col-span-7 bg-slate-50 p-6 sm:p-10 rounded-3xl border border-slate-200 shadow-sm">
+                    <div class="mb-8">
+                        <span class="text-xs font-bold text-brand-600 uppercase tracking-widest">Sistem Booking Digital</span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Formulir Pemesanan Sepeda</h2>
+                        <p class="text-slate-500 text-sm mt-1">Isi data di bawah untuk menghitung tarif dan mengamankan unit sepeda Anda.</p>
+                    </div>
+
+                    <form id="bookingForm" onsubmit="handleBookingSubmit(event)" class="space-y-6">
+                        <!-- Identitas Pemesan Utama -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Nama Pemesan Utama *</label>
+                                <input type="text" id="custName" required placeholder="Contoh: Ahmad Rizky" 
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-2">No. WhatsApp / HP *</label>
+                                <input type="tel" id="custPhone" required placeholder="081234567890" 
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition">
+                            </div>
+                        </div>
+
+                        <!-- Pilihan Sepeda Utama & Durasi -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Kategori Sepeda Utama *</label>
+                                <select id="bikeCategory" onchange="calculatePrice()" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition bg-white">
+                                    <option value="pria">Sepeda Reguler (Pria)</option>
+                                    <option value="wanita">Sepeda Reguler (Wanita)</option>
+                                    <option value="tandem">Sepeda Tandem (2 Orang)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Durasi Sewa *</label>
+                                <select id="rentDuration" onchange="calculatePrice()" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition bg-white">
+                                    <option value="30m">30 Menit</option>
+                                    <option value="1h" selected>1 Jam</option>
+                                    <option value="2h">2 Jam</option>
+                                    <option value="3h">3 Jam</option>
+                                    <option value="4h">4 Jam</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- VARIASI SEPEDA PEMESAN TAMBAHAN -->
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-bold text-slate-800 uppercase flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-plus text-brand-600"></i> Pemesan Tambahan / Anggota Rombongan
+                                </span>
+                                <button type="button" onclick="addExtraRiderRow()" class="text-xs font-bold text-brand-600 hover:text-brand-700 underline">
+                                    + Tambah Pemesan
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Tambahkan anggota rombongan beserta pilihan sepeda tambahan jika memesan lebih dari 1 unit.</p>
+                            
+                            <div id="extraRidersContainer" class="space-y-3">
+                                <!-- Dynamic rows inserted via JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- Tanggal & Jam -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Tanggal Sewa *</label>
+                                <input type="date" id="rentDate" required onchange="validateRentalTimeHours()"
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Jam Ambil Sepeda *</label>
+                                <input type="time" id="rentTime" required onchange="validateRentalTimeHours()"
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition bg-white">
+                                <p id="timeValidationNotice" class="text-[11px] text-brand-700 mt-1 font-medium"></p>
+                            </div>
+                        </div>
+
+                        <!-- METODE PEMBAYARAN (QRIS & CASH) -->
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                            <label class="block text-xs font-bold text-slate-700 uppercase">Metode Pembayaran *</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50 transition border-slate-300" id="paymentQrisLabel">
+                                    <input type="radio" name="paymentMethod" value="qris" checked onchange="togglePaymentSelection()" class="text-brand-600 focus:ring-brand-500">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-qrcode text-lg text-brand-600"></i>
+                                        <div>
+                                            <p class="font-bold text-xs text-slate-800">QRIS (Digital)</p>
+                                            <p class="text-[10px] text-slate-500">Tampilkan Barcode</p>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50 transition border-slate-300" id="paymentCashLabel">
+                                    <input type="radio" name="paymentMethod" value="cash" onchange="togglePaymentSelection()" class="text-brand-600 focus:ring-brand-500">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-money-bill-wave text-lg text-emerald-600"></i>
+                                        <div>
+                                            <p class="font-bold text-xs text-slate-800">Tunai / Cash</p>
+                                            <p class="text-[10px] text-slate-500">Bayar di Pos UNNES</p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Jaminan Notice (KHUSUS KTM ASLI SAJA) -->
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-900">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base shrink-0 mt-0.5"></i>
+                            <div>
+                                <strong class="font-bold block mb-0.5">Ketentuan Jaminan Identitas:</strong>
+                                Pelanggan wajib membawa dan menyerahkan Kartu Tanda Mahasiswa (KTM) UNNES asli di lokasi penyerahan unit (Garuda UNNES).
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-brand-600/30 hover:shadow-xl transition duration-200 text-base flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-receipt"></i>
+                            <span>Konfirmasi Pemesanan & Buat Kode Booking</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Live Price Calculation Breakdown Card -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-700 sticky top-28">
+                    <h3 class="text-lg font-bold pb-4 border-b border-slate-700 flex items-center justify-between">
+                        <span>Rincian Pembayaran</span>
+                        <span class="text-xs bg-brand-500/20 text-brand-400 border border-brand-500/30 px-2.5 py-1 rounded-full font-mono">Live Estimasi</span>
+                    </h3>
+
+                    <div class="py-6 space-y-4 text-sm">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Kategori Sepeda:</span>
+                            <span id="summaryCategory" class="font-semibold text-slate-200">Sepeda Reguler (Pria)</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Durasi Sewa:</span>
+                            <span id="summaryDuration" class="font-semibold text-slate-200">1 Jam</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Bonus Default:</span>
+                            <span class="font-semibold text-emerald-400 flex items-center gap-1">
+                                <i class="fa-solid fa-bottle-water text-xs"></i> 1 Air Mineral Botol
+                            </span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Jaminan Diperlukan:</span>
+                            <span class="font-semibold text-slate-200">KTM Asli</span>
+                        </div>
+
+                        <div class="border-t border-slate-700/80 my-4 pt-4">
+                            <div class="flex justify-between items-end">
+                                <div>
+                                    <p class="text-xs text-slate-400">Total Biaya Sewa</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Sudah termasuk pajak & fasilitas</p>
+                                </div>
+                                <span id="summaryTotalPrice" class="text-3xl font-black text-brand-500">Rp12.000</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Location info -->
+                    <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700 text-xs space-y-2">
+                        <div class="flex items-center text-slate-300 font-semibold gap-2">
+                            <i class="fa-solid fa-location-dot text-rose-500"></i>
+                            <span>Titik Ambil & Kembali Sepeda:</span>
+                        </div>
+                        <p class="text-slate-400 pl-5">Kawasan Depan Garuda UNNES (Dekat pintu masuk utama)</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- LIVE TIMER & GPS TRACKER -->
+    <section id="tracking" class="py-16 bg-slate-900 text-white relative overflow-hidden">
+        <!-- Background Ambient Grid -->
+        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#22c55e_1px,transparent_1px)] [background-size:16px_16px]"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <h2 class="text-3xl font-black sm:text-4xl mt-1">Live Timer & GPS Tracking</h2>
+                <p class="text-slate-400 text-sm mt-2">Setiap sepeda dilengkapi pemantau GPS real-time dan timer hitung mundur otomatis untuk mencegah keterlambatan.</p>
+            </div>
+
+            <!-- Side-by-Side Grid Layout: Timer (Left) & GPS Tracking (Right) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                
+                <!-- Timer Simulator Module (Left Column - 5 Cols) -->
+                <div class="lg:col-span-5 bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-700 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-lg flex items-center gap-2">
+                                <i class="fa-solid fa-stopwatch text-brand-400"></i>
+                                <span>Simulator Timer Penyewaan</span>
+                            </h3>
+                            <span id="timerStatusBadge" class="bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-full font-semibold">Siap Digunakan</span>
+                        </div>
+
+                        <!-- Clock Display -->
+                        <div class="bg-slate-900 rounded-2xl p-6 text-center border border-slate-700 my-4 shadow-inner">
+                            <p class="text-xs text-slate-400 uppercase font-mono tracking-widest mb-1">Sisa Waktu Sewa Anda</p>
+                            <div id="countdownClock" class="text-4xl sm:text-5xl font-black font-mono text-emerald-400 tracking-wider">01:00:00</div>
+                            <p class="text-[11px] text-slate-500 mt-2">Peringatan otomatis muncul 5 menit sebelum waktu berakhir.</p>
+                        </div>
+                    </div>
+
+                    <!-- Timer Controls -->
+                    <div class="space-y-3 pt-4 border-t border-slate-700/80">
+                        <button onclick="startTimerSimulator()" id="btnStartTimer" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 rounded-xl transition text-xs flex items-center justify-center gap-2 shadow-lg shadow-brand-600/30">
+                            <i class="fa-solid fa-play"></i> Aktifkan Timer Penyewaan (Tidak Dapat Dihentikan)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GPS Visual Tracker Module (Right Column - 7 Cols, Side-by-Side with Timer) -->
+                <div class="lg:col-span-7 bg-white text-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <!-- GPS Header Controls -->
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center shrink-0 mt-1">
+                                    <i class="fa-solid fa-location-dot text-base"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-extrabold text-slate-900 text-lg leading-tight">Pelacakan GPS Sepeda Real-Time</h3>
+                                    <p class="text-xs text-slate-500 font-medium mt-0.5">Area Internal Kampus UNNES Sekaran</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                                <!-- Multi-Bike Selector Dropdown -->
+                                <select id="gpsBikeSelector" onchange="focusOnSelectedBike()" class="bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500">
+                                    <option value="all">🌐 Tampilkan Semua (Armada Aktif)</option>
+                                    <option value="user" selected>🚲 Sepeda Anda (#CH-PR-07)</option>
+                                    <option value="CH-WN-12">🚲 #CH-WN-12 (FE UNNES)</option>
+                                    <option value="CH-TD-04">🚲 #CH-TD-04 (Rektorat UNNES)</option>
+                                    <option value="CH-PR-19">🚲 #CH-PR-19 (Fakultas Teknik)</option>
+                                </select>
+                                <button onclick="randomizeGpsLocation()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition duration-200 flex items-center justify-center gap-2 shadow-md shrink-0">
+                                    <i class="fa-solid fa-rotate text-sm"></i>
+                                    <span>Update Posisi Fleet</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Real Leaflet Map Container -->
+                        <div class="relative w-full h-80 sm:h-96 rounded-2xl overflow-hidden border border-slate-200 shadow-inner z-10">
+                            <div id="unnesGpsMap" class="w-full h-full"></div>
+                        </div>
+                    </div>
+
+                    <!-- Status Cards Below Map -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+                            <p class="text-xs text-slate-400 font-medium mb-1">Status Armada Aktif Kampus:</p>
+                            <p id="gpsCoordText" class="text-xs font-extrabold text-slate-800 font-mono tracking-tight leading-relaxed">
+                                <span id="activeBikeCodeLabel" class="text-brand-600 font-bold">#CH-PR-07 (Depan Garuda UNNES)</span>
+                            </p>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+                            <p class="text-xs text-slate-400 font-medium mb-1">Batas Area Operasional:</p>
+                            <p class="text-xs font-extrabold text-emerald-600 flex items-center gap-1.5">
+                                <i class="fa-solid fa-shield-halved text-sm"></i> Restricted Zona Dalam Kampus UNNES
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- PROGRAM LOYALITAS & ULASAN PELANGGAN -->
+    <section id="loyalitas" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+                
+                <!-- Loyalitas Stamp Card -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-brand-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-brand-800">
+                    <div class="flex justify-between items-center pb-4 border-b border-brand-800">
+                        <span class="text-xs font-bold text-brand-300 uppercase tracking-widest">Program Member</span>
+                        <span id="stampCountText" class="text-xs bg-brand-500 text-white font-bold px-3 py-1 rounded-full">0 / 10 Hari</span>
+                    </div>
+
+                    <div class="py-6">
+                        <h3 class="text-xl font-extrabold flex items-center gap-2">
+                            <i class="fa-solid fa-gift text-brand-400"></i> Stamp Loyalitas Pelanggan
+                        </h3>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            Sewa sepeda di 10 hari yang berbeda dan dapatkan bonus gratis penyewaan pada hari ke-11!
+                        </p>
+
+                        <!-- Stamp Grid (10 Slots) -->
+                        <div id="stampGrid" class="grid grid-cols-5 gap-2 my-6">
+                            <!-- Populated dynamically -->
+                        </div>
+
+                        <div class="bg-brand-950/80 p-3.5 rounded-2xl border border-brand-800 text-[11px] text-brand-200">
+                            <p><i class="fa-solid fa-circle-info mr-1 text-brand-400"></i> Transaksi dalam hari yang sama dihitung sebagai 1 stamp hari penyewaan.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review Form & Testimonials List -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div>
+                        <span class="text-xs font-bold text-brand-600 uppercase tracking-widest">Ulasan & Feedback</span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Pengalaman Pelanggan Cycle Hub</h2>
+                    </div>
+
+                    <!-- Review Input Form -->
+                    <form onsubmit="submitReview(event)" class="bg-slate-50 p-6 rounded-3xl border border-slate-200 space-y-4">
+                        <h4 class="font-bold text-xs uppercase text-slate-700">Tulis Ulasan Anda</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" id="revName" required placeholder="Nama Anda" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-1 focus:ring-brand-500">
+                            <select id="revRating" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-1 focus:ring-brand-500 bg-white">
+                                <option value="5">⭐⭐⭐⭐⭐ (5/5) Sangat Puas</option>
+                                <option value="4">⭐⭐⭐⭐ (4/5) Bagus</option>
+                                <option value="3">⭐⭐⭐ (3/5) Cukup</option>
+                            </select>
+                        </div>
+                        <textarea id="revComment" required rows="2" placeholder="Bagikan kesan Anda selama menggunakan layanan sepeda Cycle Hub..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-1 focus:ring-brand-500"></textarea>
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition shadow-sm">
+                            Kirim Ulasan Digital
+                        </button>
+                    </form>
+
+                    <!-- Initial Reviews List -->
+                    <div id="reviewsList" class="space-y-3 max-h-72 overflow-y-auto pr-1">
+                        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h4 class="font-bold text-slate-800">Dinda Rahmawati (FE UNNES)</h4>
+                                    <div class="text-amber-400 text-xs mt-0.5">⭐⭐⭐⭐⭐</div>
+                                </div>
+                                <span class="text-[10px] text-slate-400">Kemarin</span>
+                            </div>
+                            <p class="text-slate-600">"Sangat membantu pas mau keliling kampus sore-sore. Sepeda tandemsnya seru banget dipakai berdua temen!"</p>
+                        </div>
+                        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h4 class="font-bold text-slate-800">Bagus Setiawan (FT UNNES)</h4>
+                                    <div class="text-amber-400 text-xs mt-0.5">⭐⭐⭐⭐⭐</div>
+                                </div>
+                                <span class="text-[10px] text-slate-400">3 Hari lalu</span>
+                            </div>
+                            <p class="text-slate-600">"Sepedanya terawat banget, rem pakem, dapet bonus air mineral lagi. Peminjamannya praktis via web tanpa ribet."</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- SOP OPERASIONAL & DENDA ATURAN -->
+    <section id="sop" class="py-16 bg-slate-50 border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <span class="text-xs font-bold text-brand-600 uppercase tracking-widest">Panduan & Ketentuan</span>
+                <h2 class="text-3xl font-black text-slate-900 mt-1 sm:text-4xl">SOP & Peraturan Penyewaan</h2>
+                <p class="text-slate-600 text-sm mt-2">Dibuat demi menjaga keamanan unit dan kenyamanan bersama seluruh pengguna Cycle Hub.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- DOs & DONTs -->
+                <div class="lg:col-span-6 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                    <h3 class="font-extrabold text-base text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-500"></i> Hal Wajib Dilakukan (Do's)
+                    </h3>
+                    <ul class="space-y-2 text-xs text-slate-600">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Menunjukkan kode booking & menyerahkan jaminan KTM asli.</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Menggunakan sepeda sesuai durasi sewa yang telah dipilih.</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Menjaga kondisi sepeda dan perangkat GPS terpasang.</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Melaporkan segera jika ada kendala via fitur Chat Admin.</li>
+                    </ul>
+
+                    <h3 class="font-extrabold text-base text-slate-800 flex items-center gap-2 pt-4 border-t border-slate-100">
+                        <i class="fa-solid fa-circle-xmark text-rose-500"></i> Hal Dilarang (Don'ts)
+                    </h3>
+                    <ul class="space-y-2 text-xs text-slate-600">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-xmark text-rose-500"></i> Membawa sepeda keluar dari batas area zona yang ditentukan.</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-xmark text-rose-500"></i> Menggunakan sepeda untuk balapan atau aktivitas berbahaya.</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-xmark text-rose-500"></i> Melepas, merusak, atau mengganggu fungsi perangkat GPS.</li>
+                    </ul>
+                </div>
+
+                <!-- Ketentuan Denda Transparan -->
+                <div class="lg:col-span-6 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                    <h3 class="font-extrabold text-base text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-scale-balanced text-amber-500"></i> Ketentuan Denda & Keterlambatan
+                    </h3>
+                    <div class="space-y-3 text-xs text-slate-600">
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl">
+                            <strong class="text-slate-800 block font-bold">1. Keterlambatan Pengembalian</strong>
+                            <p class="mt-1">Toleransi keterlambatan maksimal 10 menit. Lewat dari 10 menit dikenakan denda Rp4.000 untuk setiap kelipatan 10 menit berikutnya.</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl">
+                            <strong class="text-slate-800 block font-bold">2. Kerusakan Unit / Kelalaian</strong>
+                            <p class="mt-1">Pelanggan bertanggung jawab atas biaya perbaikan wajar jika terjadi kerusakan akibat kelalaian penggunaan.</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl">
+                            <strong class="text-slate-800 block font-bold">3. Kerusakan Perangkat GPS</strong>
+                            <p class="mt-1">Perangkat GPS yang hilang/rusak akibat sengaja/kelalaian dikenakan biaya penggantian komponen.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-white pt-12 pb-8 border-t border-slate-800 text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-slate-800">
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-brand-500 rounded-xl flex items-center justify-center text-white">
+                            <i class="fa-solid fa-bicycle text-lg"></i>
+                        </div>
+                        <span class="text-xl font-black">Cycle<span class="text-brand-500">Hub</span></span>
+                    </div>
+                    <p class="text-slate-400 text-xs leading-relaxed">
+                        Solusi persewaan sepeda ramah lingkungan pertama berbasis website untuk civitas akademika Universitas Negeri Semarang.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-sm text-white mb-3">Tautan Cepat</h4>
+                    <ul class="space-y-2 text-slate-400">
+                        <li><a href="#beranda" class="hover:text-brand-400">Beranda</a></li>
+                        <li><a href="#katalog" class="hover:text-brand-400">Katalog Sepeda</a></li>
+                        <li><a href="#pemesanan" class="hover:text-brand-400">Pemesanan & Tarif</a></li>
+                        <li><a href="#sop" class="hover:text-brand-400">Aturan & SOP</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-sm text-white mb-3">Lokasi Pos Utama</h4>
+                    <p class="text-slate-400 leading-relaxed">
+                        Kawasan Depan Garuda UNNES, Sekaran, Gunungpati, Kota Semarang, Jawa Tengah.
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-6 text-center text-slate-500 text-[11px]">
+                <p>&copy; 2026 Cycle Hub UNNES. All rights reserved. Ramah Lingkungan & Berkelanjutan.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- LIVE CHATBOX ADMIN FLOATING WIDGET -->
+    <div class="fixed bottom-6 right-6 z-50">
+        <!-- Floating Button -->
+        <button onclick="toggleChatbox()" class="bg-brand-600 hover:bg-brand-700 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-2xl pulse-emerald hover:scale-105 transition-all duration-300">
+            <i class="fa-solid fa-comments"></i>
+        </button>
+
+        <!-- Chat Window -->
+        <div id="chatboxWindow" class="hidden absolute bottom-16 right-0 w-80 sm:w-96 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-xs flex flex-col h-[420px]">
+            <!-- Header -->
+            <div class="bg-slate-900 text-white p-4 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></div>
+                    <div>
+                        <h4 class="font-bold text-sm">Live Admin Cycle Hub</h4>
+                        <p class="text-[10px] text-slate-400">Aura / Maulida / Alghi (Online)</p>
+                    </div>
+                </div>
+                <button onclick="toggleChatbox()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Message Container -->
+            <div id="chatMessages" class="p-4 flex-1 overflow-y-auto space-y-3 bg-slate-50">
+                <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 text-slate-700 max-w-[85%] shadow-sm leading-relaxed">
+                    Halo! Ada yang bisa kami bantu mengenai persewaan sepeda di Cycle Hub UNNES? 😊
+                </div>
+            </div>
+
+            <!-- Input Form -->
+            <form onsubmit="sendChatMessage(event)" class="p-3 bg-white border-t border-slate-200 flex gap-2">
+                <input type="text" id="chatInput" placeholder="Tulis pertanyaan / kendala..." required class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-1 focus:ring-brand-500">
+                <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl font-bold transition">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL POPUP BUKTI / KODE BOOKING (DENGAN BARCODE QRIS) -->
+    <div id="bookingModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 border border-slate-200 shadow-2xl relative text-center max-h-[90vh] overflow-y-auto">
+            <button onclick="closeBookingModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="w-16 h-16 bg-emerald-100 text-brand-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-3">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+
+            <h3 class="text-2xl font-black text-slate-900">Pemesanan Berhasil!</h3>
+            <p class="text-xs text-slate-500 mt-1">Tunjukkan bukti digital ini saat pengambilan unit di pos Garuda UNNES.</p>
+
+            <!-- Display QRIS Barcode jika memilih QRIS -->
+            <div id="qrisContainer" class="bg-slate-900 text-white p-4 rounded-2xl my-4 text-center space-y-2 border border-slate-800">
+                <span class="bg-brand-500/20 text-brand-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-brand-500/30 uppercase tracking-widest">
+                    Scan Barcode Pembayaran QRIS
+                </span>
+                <div class="bg-white p-3 rounded-xl inline-block my-2 shadow-inner">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=CYCLEHUB-UNNES-PAYMENT" alt="QRIS Barcode" class="w-40 h-40 mx-auto">
+                </div>
+                <p class="text-[11px] text-slate-300">Scan via GoPay, OVO, ShopeePay, BCA, Mandiri, atau DANA</p>
+            </div>
+
+            <!-- Ticket Box -->
+            <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 my-4 text-left space-y-2 font-mono text-xs">
+                <div class="flex justify-between border-b border-slate-200 pb-2">
+                    <span class="text-slate-500">Kode Booking:</span>
+                    <strong id="modalCode" class="text-brand-700 font-bold text-sm">CH-UNNES-9821</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Nama:</span>
+                    <span id="modalName" class="text-slate-800 font-semibold">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Kategori:</span>
+                    <span id="modalCategory" class="text-slate-800 font-semibold">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Waktu & Tanggal:</span>
+                    <span id="modalTime" class="text-slate-800 font-semibold">-</span>
+                </div>
+                <div class="flex justify-between border-t border-slate-200 pt-2 text-sm">
+                    <span class="text-slate-700 font-bold">Metode & Total:</span>
+                    <span id="modalPrice" class="text-brand-600 font-extrabold">-</span>
+                </div>
+            </div>
+
+            <p class="text-[11px] text-amber-800 bg-amber-50 p-2.5 rounded-xl mb-4">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> Bawa <strong>KTM asli</strong> sebagai jaminan saat pengambilan unit.
+            </p>
+
+            <div class="flex gap-3">
+                <button onclick="closeBookingModal()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition text-xs shadow">
+                    Tutup & Siapkan Klaim Sepeda
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC REVISI -->
+    <script>
+        // DEKLARASI GLOBAL STATE VARIABLES
+        let storeTimerInterval = null;
+        let timerInterval = null;
+        let timerRemainingSeconds = 3600;
+        let timerIsRunning = false;
+        let userLoyaltyStamps = 0;
+        let bookedLoyaltyDates = new Set(); // Menyimpan tanggal unik yang sudah mendapat stamp
+        let currentActiveBikeCode = "CH-PR-07"; // Default bike unit code for GPS tracker
+        
+        // DEKLARASI DUKUNGAN STRUKTUR HARGA TARIF
+        const pricing = {
+            regular: {
+                "30m": 8000,
+                "1h": 12000,
+                "2h": 20000,
+                "3h": 27000,
+                "4h": 34000
+            },
+            tandem: {
+                "30m": 12000,
+                "1h": 18000,
+                "2h": 30000,
+                "3h": 42000,
+                "4h": 52000
+            }
+        };
+
+        // Leaflet Map Instance & Multi-Bike Fleet Markers
+        let leafletMap = null;
+        let activeBikeMarkers = {};
+
+        // KOORDINAT LOKASI HANYA DI DALAM AREA KAMPUS UNNES SEKARAN
+        const unnesCampusLocations = {
+            "user": {
+                code: "CH-PR-07",
+                name: "Sepeda Anda (Reguler Pria)",
+                type: "Pria",
+                user: "Ahmad Rizky",
+                coords: [
+                    [-7.0485, 110.4072], // Garuda UNNES
+                    [-7.0492, 110.4078], // Depan Lapangan Tenis UNNES
+                    [-7.0501, 110.4075], // GSG UNNES
+                    [-7.0485, 110.4072]  // Kembali ke Garuda UNNES
+                ],
+                index: 0,
+                color: "blue"
+            },
+            "CH-WN-12": {
+                code: "CH-WN-12",
+                name: "Sepeda Reguler Wanita",
+                type: "Wanita",
+                user: "Siti Rahma",
+                coords: [
+                    [-7.0512, 110.4085], // Depan FE UNNES
+                    [-7.0520, 110.4092], // Taman Digital UNNES
+                    [-7.0508, 110.4080]  // Perpustakaan Pusat UNNES
+                ],
+                index: 0,
+                color: "green"
+            },
+            "CH-TD-04": {
+                code: "CH-TD-04",
+                name: "Sepeda Tandem Dual",
+                type: "Tandem",
+                user: "Budi & Maya",
+                coords: [
+                    [-7.0525, 110.4068], // Bundaran Rektorat UNNES
+                    [-7.0532, 110.4060], // Taman Rektorat UNNES
+                    [-7.0518, 110.4065]  // Lapangan Rektorat
+                ],
+                index: 0,
+                color: "amber"
+            },
+            "CH-PR-19": {
+                code: "CH-PR-19",
+                name: "Sepeda Reguler Pria",
+                type: "Pria",
+                user: "Fajar Pratama",
+                coords: [
+                    [-7.0498, 110.4055], // Area Dekanat FT UNNES
+                    [-7.0505, 110.4048], // Laboratorium FT
+                    [-7.0490, 110.4060]  // Masjid Ulul Albab UNNES
+                ],
+                index: 0,
+                color: "purple"
+            }
+        };
+
+        // Inisialisasi Peta Asli Leaflet dengan Multi-Pin Kampus UNNES
+        function initRealGpsMap() {
+            const mapContainer = document.getElementById('unnesGpsMap');
+            if (!mapContainer || leafletMap) return;
+
+            // Center: Tengah Area Kampus UNNES Sekaran
+            const centerUNNES = [-7.0505, 110.4070];
+
+            leafletMap = L.map('unnesGpsMap', {
+                center: centerUNNES,
+                zoom: 15,
+                zoomControl: false,
+                scrollWheelZoom: true
+            });
+
+            // Zoom Control Atas Kiri
+            L.control.zoom({
+                position: 'topleft'
+            }).addTo(leafletMap);
+
+            // OpenStreetMap Tile Layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '🇺🇦 Leaflet | &copy; OpenStreetMap & Cycle Hub Area UNNES'
+            }).addTo(leafletMap);
+
+            // Render Seluruh Marker Armada Sepeda di Area Kampus UNNES
+            renderFleetMarkers();
+        }
+
+        // Render Marker Sepeda yang Sedang Dipakai
+        function renderFleetMarkers() {
+            // Hapus marker lama jika ada
+            Object.keys(activeBikeMarkers).forEach(key => {
+                if (activeBikeMarkers[key]) leafletMap.removeLayer(activeBikeMarkers[key]);
+            });
+            activeBikeMarkers = {};
+
+            const pinColors = {
+                blue: "text-blue-600",
+                green: "text-emerald-600",
+                amber: "text-amber-500",
+                purple: "text-purple-600"
+            };
+
+            Object.keys(unnesCampusLocations).forEach(bikeKey => {
+                const bike = unnesCampusLocations[bikeKey];
+                const currentPos = bike.coords[bike.index];
+                const colorClass = pinColors[bike.color] || "text-blue-600";
+
+                const pinIcon = L.divIcon({
+                    className: 'custom-pin-marker',
+                    html: `<div class="relative flex flex-col items-center justify-center">
+                            <span class="bg-slate-900 text-white font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shadow-md -mb-1 z-10">${bike.code}</span>
+                            <i class="fa-solid fa-location-pin text-3xl ${colorClass} drop-shadow-md"></i>
+                           </div>`,
+                    iconSize: [40, 48],
+                    iconAnchor: [20, 48]
+                });
+
+                const marker = L.marker(currentPos, { icon: pinIcon }).addTo(leafletMap);
+                marker.bindPopup(`
+                    <div class="text-xs">
+                        <strong class="text-brand-700 block text-sm">#${bike.code} (${bike.type})</strong>
+                        <p class="text-slate-600 mt-0.5">Penyewa: <b>${bike.user}</b></p>
+                        <p class="text-[10px] text-emerald-600 mt-1 font-semibold">📍 Area Internal Kampus UNNES</p>
+                    </div>
+                `);
+
+                activeBikeMarkers[bikeKey] = marker;
+            });
+
+            updateGpsStatusText();
+        }
+
+        // SIMULASI PERGERAKAN ARMADA SEPEDA DI DALAM AREA KAMPUS UNNES
+        function randomizeGpsLocation() {
+            if (!leafletMap) return;
+
+            Object.keys(unnesCampusLocations).forEach(bikeKey => {
+                const bike = unnesCampusLocations[bikeKey];
+                bike.index = (bike.index + 1) % bike.coords.length;
+                const nextPos = bike.coords[bike.index];
+
+                if (activeBikeMarkers[bikeKey]) {
+                    activeBikeMarkers[bikeKey].setLatLng(nextPos);
+                }
+            });
+
+            updateGpsStatusText();
+        }
+
+        // FOKUS PETA PADA SEPEDA TERPILIH
+        function focusOnSelectedBike() {
+            const selector = document.getElementById('gpsBikeSelector');
+            if (!selector || !leafletMap) return;
+
+            const selectedVal = selector.value;
+            if (selectedVal === 'all') {
+                leafletMap.setView([-7.0505, 110.4070], 15);
+            } else if (unnesCampusLocations[selectedVal]) {
+                const bike = unnesCampusLocations[selectedVal];
+                const currentPos = bike.coords[bike.index];
+                leafletMap.setView(currentPos, 17);
+                if (activeBikeMarkers[selectedVal]) {
+                    activeBikeMarkers[selectedVal].openPopup();
+                }
+            }
+        }
+
+        function updateGpsStatusText() {
+            const label = document.getElementById('gpsCoordText');
+            if (!label) return;
+
+            const activeCount = Object.keys(unnesCampusLocations).length;
+            const userBike = unnesCampusLocations["user"];
+            const currentPos = userBike.coords[userBike.index];
+
+            label.innerHTML = `
+                <span class="text-brand-600 font-bold">#${userBike.code} (Sepeda Anda)</span> - Lat: ${currentPos[0].toFixed(4)}, Lng: ${currentPos[1].toFixed(4)}<br>
+                <span class="text-slate-500 font-normal">Total ${activeCount} unit aktif berkeliling area internal Kampus UNNES Sekaran.</span>
+            `;
+        }
+
+        // Window Load Initialization
+        window.onload = function() {
+            updateOperationalStatus();
+            startStoreCountdownTimer();
+            calculatePrice();
+            renderLoyaltyStamps();
+            setDefaultBookingDate();
+            
+            // Inisialisasi Peta Asli UNNES
+            setTimeout(initRealGpsMap, 300);
+
+            // Setup Mobile Nav Toggle
+            const mobileBtn = document.getElementById('mobileMenuBtn');
+            if (mobileBtn) {
+                mobileBtn.addEventListener('click', function() {
+                    const menu = document.getElementById('mobileMenu');
+                    if (menu) menu.classList.toggle('hidden');
+                });
+            }
+
+            // Close Mobile Nav on click
+            document.querySelectorAll('.mobile-link').forEach(link => {
+                link.addEventListener('click', () => {
+                    const menu = document.getElementById('mobileMenu');
+                    if (menu) menu.classList.add('hidden');
+                });
+            });
+        };
+
+        // SET DEFAULT BOOKING DATE & TIME
+        function setDefaultBookingDate() {
+            const dateInput = document.getElementById('rentDate');
+            const timeInput = document.getElementById('rentTime');
+            const now = new Date();
+
+            if (dateInput && !dateInput.value) {
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                dateInput.value = `${year}-${month}-${day}`;
+            }
+
+            if (timeInput && !timeInput.value) {
+                const hours = String(now.getHours()).padStart(2, '0');
+                const mins = String(now.getMinutes()).padStart(2, '0');
+                timeInput.value = `${hours}:${mins}`;
+            }
+
+            validateRentalTimeHours();
+        }
+
+        // VALIDASI JAM SEWA SESUAI OPERASIONAL
+        function validateRentalTimeHours() {
+            const dateVal = document.getElementById('rentDate')?.value;
+            const timeVal = document.getElementById('rentTime')?.value;
+            const notice = document.getElementById('timeValidationNotice');
+
+            if (!dateVal || !timeVal || !notice) return;
+
+            const selectedDate = new Date(dateVal);
+            const day = selectedDate.getDay(); // 0: Sun, 1-5: Mon-Fri, 6: Sat
+            const [h, m] = timeVal.split(':').map(Number);
+            const selectedHourFloat = h + (m / 60);
+
+            let isValid = false;
+            let scheduleText = "";
+
+            if (day >= 1 && day <= 5) {
+                // Senin - Jumat (15.00 - 21.00)
+                scheduleText = "Senin - Jumat (15.00 - 21.00 WIB)";
+                if (selectedHourFloat >= 15 && selectedHourFloat <= 21) {
+                    isValid = true;
+                }
+            } else {
+                // Sabtu - Minggu (06.00 - 19.00)
+                scheduleText = "Sabtu - Minggu (06.00 - 19.00 WIB)";
+                if (selectedHourFloat >= 6 && selectedHourFloat <= 19) {
+                    isValid = true;
+                }
+            }
+
+            if (isValid) {
+                notice.className = "text-[11px] text-emerald-600 mt-1 font-medium";
+                notice.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Jam sewa sesuai jadwal operasional toko.`;
+            } else {
+                notice.className = "text-[11px] text-rose-600 mt-1 font-medium";
+                notice.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i> Luar jam operasional! Jam Buka: ${scheduleText}.`;
+            }
+        }
+
+        // TOGGLE SELEKSI PEMBAYARAN QRIS / CASH
+        function togglePaymentSelection() {
+            const qrisRadio = document.querySelector('input[name="paymentMethod"][value="qris"]');
+            const qrisLabel = document.getElementById('paymentQrisLabel');
+            const cashLabel = document.getElementById('paymentCashLabel');
+
+            if (qrisRadio && qrisRadio.checked) {
+                if (qrisLabel) qrisLabel.className = "flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50 transition border-brand-500 bg-brand-50/50";
+                if (cashLabel) cashLabel.className = "flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50 transition border-slate-300";
+            } else {
+                if (qrisLabel) qrisLabel.className = "flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50 transition border-slate-300";
+                if (cashLabel) cashLabel.className = "flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50 transition border-brand-500 bg-brand-50/50";
+            }
+        }
+
+        // HANDLE SUBMIT PEMESANAN & POPUP MODAL
+        function handleBookingSubmit(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('custName')?.value || "-";
+            const categoryVal = document.getElementById('bikeCategory')?.value || "pria";
+            const durationVal = document.getElementById('rentDuration')?.value || "1h";
+            const rentDate = document.getElementById('rentDate')?.value || "";
+            const rentTime = document.getElementById('rentTime')?.value || "";
+            const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || "qris";
+
+            const categories = {
+                pria: "Sepeda Reguler (Pria)",
+                wanita: "Sepeda Reguler (Wanita)",
+                tandem: "Sepeda Tandem (2 Orang)"
+            };
+
+            const extraCount = document.querySelectorAll('.extra-rider-type').length;
+            const categoryText = `${categories[categoryVal]} ${extraCount > 0 ? `+${extraCount} Unit Tambahan` : ''}`;
+
+            // Hitung total harga
+            let mainPrice = (categoryVal === 'tandem') ? pricing.tandem[durationVal] : pricing.regular[durationVal];
+            let extraPrice = 0;
+            document.querySelectorAll('.extra-rider-type').forEach(select => {
+                extraPrice += (select.value === 'tandem') ? pricing.tandem[durationVal] : pricing.regular[durationVal];
+            });
+            const totalPrice = mainPrice + extraPrice;
+
+            // Generate Kode Booking & Sepeda Berdasarkan Kategori
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            let categoryPrefix = "CH-PR";
+            let bikeTypeName = "Pria";
+            if (categoryVal === "wanita") {
+                categoryPrefix = "CH-WN";
+                bikeTypeName = "Wanita";
+            } else if (categoryVal === "tandem") {
+                categoryPrefix = "CH-TD";
+                bikeTypeName = "Tandem";
+            }
+            
+            const bookingCode = `${categoryPrefix}-${randomNum}`;
+            currentActiveBikeCode = bookingCode; // Hubungkan ke GPS tracker
+
+            // Update Data User Bike di GPS Tracker
+            if (unnesCampusLocations["user"]) {
+                unnesCampusLocations["user"].code = bookingCode;
+                unnesCampusLocations["user"].name = `Sepeda Anda (${categories[categoryVal]})`;
+                unnesCampusLocations["user"].type = bikeTypeName;
+                unnesCampusLocations["user"].user = name;
+            }
+
+            // Update Dropdown Selector Label
+            const selector = document.getElementById('gpsBikeSelector');
+            if (selector) {
+                const userOpt = selector.querySelector('option[value="user"]');
+                if (userOpt) userOpt.innerText = `🚲 Sepeda Anda (#${bookingCode})`;
+            }
+
+            renderFleetMarkers();
+
+            // Set Data ke Modal
+            const modalCode = document.getElementById('modalCode');
+            const modalName = document.getElementById('modalName');
+            const modalCategory = document.getElementById('modalCategory');
+            const modalTime = document.getElementById('modalTime');
+            const modalPrice = document.getElementById('modalPrice');
+            const qrisContainer = document.getElementById('qrisContainer');
+
+            if (modalCode) modalCode.innerText = bookingCode;
+            if (modalName) modalName.innerText = name;
+            if (modalCategory) modalCategory.innerText = categoryText;
+            if (modalTime) modalTime.innerText = `${rentDate} Jam ${rentTime}`;
+            if (modalPrice) modalPrice.innerText = `Rp${totalPrice.toLocaleString('id-ID')} (${paymentMethod === 'qris' ? 'QRIS Digital' : 'Tunai/Cash'})`;
+
+            if (qrisContainer) {
+                if (paymentMethod === 'qris') {
+                    qrisContainer.classList.remove('hidden');
+                } else {
+                    qrisContainer.classList.add('hidden');
+                }
+            }
+
+            // Tampilkan Modal
+            const modal = document.getElementById('bookingModal');
+            if (modal) modal.classList.remove('hidden');
+
+            // TAMBAH STAMP LOYALITAS OTOMATIS SAAT KONFIRMASI PEMESANAN (Semua Durasi Termasuk 30 Menit)
+            if (rentDate) {
+                if (!bookedLoyaltyDates.has(rentDate)) {
+                    bookedLoyaltyDates.add(rentDate);
+                    if (userLoyaltyStamps < 10) {
+                        userLoyaltyStamps++;
+                        renderLoyaltyStamps();
+                        if (userLoyaltyStamps === 10) {
+                            showToast("🎉 Selamat! 10 Stamp Loyalitas terkumpul. Anda berhak atas Gratis Sewa di hari ke-11!");
+                        } else {
+                            showToast(`✅ +1 Stamp Loyalitas ditambahkan! Total saat ini: ${userLoyaltyStamps} / 10 Hari.`);
+                        }
+                    }
+                } else {
+                    showToast("ℹ️ Tanggal sewa ini sudah terhitung 1 stamp hari ini (transaksi di hari sama dihitung 1 stamp).");
+                }
+            }
+        }
+
+        function closeBookingModal() {
+            const modal = document.getElementById('bookingModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // TAMBAH PEMESAN & VARIASI SEPEDA TAMBAHAN
+        function addExtraRiderRow() {
+            const container = document.getElementById('extraRidersContainer');
+            if (!container) return;
+            const rowId = `extraRider_${Date.now()}`;
+            
+            const div = document.createElement('div');
+            div.id = rowId;
+            div.className = "grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs";
+            
+            div.innerHTML = `
+                <div class="sm:col-span-5">
+                    <input type="text" placeholder="Nama Pemesan Tambahan" required class="extra-rider-name w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-1 focus:ring-brand-500">
+                </div>
+                <div class="sm:col-span-6">
+                    <select onchange="calculatePrice()" class="extra-rider-type w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-1 focus:ring-brand-500 bg-white">
+                        <option value="pria">Variasi: Sepeda Pria (Reguler)</option>
+                        <option value="wanita">Variasi: Sepeda Wanita (Reguler)</option>
+                        <option value="tandem">Variasi: Sepeda Tandem (2 Orang)</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-1 text-right">
+                    <button type="button" onclick="removeExtraRiderRow('${rowId}')" class="text-rose-600 hover:text-rose-800 p-1">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(div);
+            calculatePrice();
+        }
+
+        function removeExtraRiderRow(rowId) {
+            const elem = document.getElementById(rowId);
+            if (elem) {
+                elem.remove();
+                calculatePrice();
+            }
+        }
+
+        // Operational Hour & Shift Staff Detector
+        function updateOperationalStatus() {
+            const now = new Date();
+            const day = now.getDay(); // 0: Sun, 1: Mon, ..., 6: Sat
+            const hour = now.getHours();
+
+            let isOpen = false;
+            let staff = "Maulida, Alghi & Aura";
+
+            if (day >= 1 && day <= 5) {
+                // Senin - Jumat (15.00 - 21.00)
+                if (hour >= 15 && hour < 21) {
+                    isOpen = true;
+                    staff = (hour < 18) ? "Maulida & Alghi" : "Aura & Alghi";
+                }
+            } else {
+                // Sabtu - Minggu (06.00 - 19.00)
+                if (hour >= 6 && hour < 19) {
+                    isOpen = true;
+                    staff = (hour < 12) ? "Maulida & Aura" : "Alghi & Maulida";
+                }
+            }
+
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            const shiftStaff = document.getElementById('shiftStaff');
+
+            if (statusIndicator) {
+                if (isOpen) {
+                    statusIndicator.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+                } else {
+                    statusIndicator.className = "inline-block w-2.5 h-2.5 rounded-full bg-rose-500";
+                }
+            }
+
+            if (statusText) {
+                statusText.innerHTML = isOpen ? "Buka Sekarang" : "Toko Tutup";
+            }
+
+            if (shiftStaff) {
+                shiftStaff.innerText = staff;
+            }
+        }
+
+        // TIMER JAM OPERASIONAL TOKO REAL-TIME
+        function startStoreCountdownTimer() {
+            if (storeTimerInterval) clearInterval(storeTimerInterval);
+
+            storeTimerInterval = setInterval(() => {
+                const now = new Date();
+                const day = now.getDay();
+                const currentSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+                let targetSecs = 0;
+                let isOpen = false;
+
+                if (day >= 1 && day <= 5) { // Sen - Jum (15.00 - 21.00)
+                    const openSecs = 15 * 3600;
+                    const closeSecs = 21 * 3600;
+                    if (currentSecs >= openSecs && currentSecs < closeSecs) {
+                        isOpen = true;
+                        targetSecs = closeSecs - currentSecs;
+                    } else if (currentSecs < openSecs) {
+                        targetSecs = openSecs - currentSecs;
+                    } else {
+                        targetSecs = (24 * 3600 - currentSecs) + (day === 5 ? 6 * 3600 : 15 * 3600);
+                    }
+                } else { // Sab - Min (06.00 - 19.00)
+                    const openSecs = 6 * 3600;
+                    const closeSecs = 19 * 3600;
+                    if (currentSecs >= openSecs && currentSecs < closeSecs) {
+                        isOpen = true;
+                        targetSecs = closeSecs - currentSecs;
+                    } else if (currentSecs < openSecs) {
+                        targetSecs = openSecs - currentSecs;
+                    } else {
+                        targetSecs = (24 * 3600 - currentSecs) + (day === 0 ? 15 * 3600 : 6 * 3600);
+                    }
+                }
+
+                const h = Math.floor(targetSecs / 3600);
+                const m = Math.floor((targetSecs % 3600) / 60);
+                const s = targetSecs % 60;
+                const fmt = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+                const timerLabel = document.getElementById('storeOpTimerText');
+                if (timerLabel) {
+                    timerLabel.innerText = isOpen ? `Tutup dlm: ${fmt}` : `Buka dlm: ${fmt}`;
+                }
+
+                updateOperationalStatus();
+            }, 1000);
+        }
+
+        // Live Price & Summary Calculator
+        function calculatePrice() {
+            const categoryElem = document.getElementById('bikeCategory');
+            const durationElem = document.getElementById('rentDuration');
+            if (!categoryElem || !durationElem) return;
+
+            const category = categoryElem.value;
+            const duration = durationElem.value;
+
+            let mainPrice = 0;
+            let categoryLabel = "";
+
+            if (category === 'tandem') {
+                mainPrice = pricing.tandem[duration] || 18000;
+                categoryLabel = "Sepeda Tandem (2 Orang)";
+            } else if (category === 'wanita') {
+                mainPrice = pricing.regular[duration] || 12000;
+                categoryLabel = "Sepeda Reguler (Wanita)";
+            } else {
+                mainPrice = pricing.regular[duration] || 12000;
+                categoryLabel = "Sepeda Reguler (Pria)";
+            }
+
+            // Hitung harga dari pemesan tambahan
+            let extraPrice = 0;
+            const extraSelects = document.querySelectorAll('.extra-rider-type');
+            extraSelects.forEach(select => {
+                const val = select.value;
+                if (val === 'tandem') {
+                    extraPrice += (pricing.tandem[duration] || 18000);
+                } else {
+                    extraPrice += (pricing.regular[duration] || 12000);
+                }
+            });
+
+            const totalPrice = mainPrice + extraPrice;
+
+            const durationLabels = {
+                "30m": "30 Menit",
+                "1h": "1 Jam",
+                "2h": "2 Jam",
+                "3h": "3 Jam",
+                "4h": "4 Jam"
+            };
+
+            const extraCount = extraSelects.length;
+            const totalUnits = 1 + extraCount;
+
+            const summaryCat = document.getElementById('summaryCategory');
+            const summaryDur = document.getElementById('summaryDuration');
+            const summaryTot = document.getElementById('summaryTotalPrice');
+
+            if (summaryCat) summaryCat.innerText = `${categoryLabel} (${totalUnits} Unit)`;
+            if (summaryDur) summaryDur.innerText = durationLabels[duration];
+            if (summaryTot) summaryTot.innerText = `Rp${totalPrice.toLocaleString('id-ID')}`;
+
+            // Sync countdown display preview
+            updateTimerDisplayForSelectedDuration(duration);
+        }
+
+        // Sesuaikan angka tampilan timer awal
+        function updateTimerDisplayForSelectedDuration(duration) {
+            if (timerIsRunning) return; // Jika timer sedang berjalan, jangan ditimpa
+
+            if (duration === "30m") timerRemainingSeconds = 1800;
+            else if (duration === "1h") timerRemainingSeconds = 3600;
+            else if (duration === "2h") timerRemainingSeconds = 7200;
+            else if (duration === "3h") timerRemainingSeconds = 10800;
+            else if (duration === "4h") timerRemainingSeconds = 14400;
+
+            updateClockDisplay(timerRemainingSeconds);
+        }
+
+        // TIMER HANYA BISA DIAKTIFKAN SAAT SEWA & TIDAK BISA DIHENTIKAN / RESET
+        function startTimerSimulator() {
+            if (timerIsRunning) {
+                // Using custom notification instead of alert()
+                showToast("ℹ️ Timer penyewaan sedang berjalan aktif dan tidak dapat dihentikan hingga sesi selesai.");
+                return;
+            }
+
+            const duration = document.getElementById('rentDuration')?.value || "1h";
+            updateTimerDisplayForSelectedDuration(duration);
+
+            timerIsRunning = true;
+            const btn = document.getElementById('btnStartTimer');
+            if (btn) {
+                btn.className = "w-full bg-slate-700 text-slate-400 font-bold py-3.5 rounded-xl cursor-not-allowed transition text-xs flex items-center justify-center gap-2";
+                btn.innerHTML = `<i class="fa-solid fa-lock"></i> Timer Aktif (Terkunci)`;
+            }
+
+            const badge = document.getElementById('timerStatusBadge');
+            if (badge) {
+                badge.className = "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs px-2.5 py-1 rounded-full font-semibold animate-pulse";
+                badge.innerText = "Berjalan Aktif";
+            }
+
+            timerInterval = setInterval(() => {
+                if (timerRemainingSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    timerIsRunning = false;
+                    const clock = document.getElementById('countdownClock');
+                    if (clock) clock.innerText = "00:00:00";
+                    showToast("⚠️ WAKTU SEWA HABIS! Harap segera kembalikan sepeda ke Pos Garuda UNNES.");
+                    
+                    if (btn) {
+                        btn.className = "w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 rounded-xl transition text-xs flex items-center justify-center gap-2 shadow-lg";
+                        btn.innerHTML = `<i class="fa-solid fa-play"></i> Aktifkan Timer Penyewaan (Tidak Dapat Dihentikan)`;
+                    }
+                    return;
+                }
+
+                timerRemainingSeconds--;
+                updateClockDisplay(timerRemainingSeconds);
+
+                if (timerRemainingSeconds === 300) {
+                    showToast("⏰ Pengingat Cycle Hub: Sisa waktu penyewaan Anda tinggal 5 menit!");
+                }
+            }, 1000);
+        }
+
+        function updateClockDisplay(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
+
+            const formatted = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            const clock = document.getElementById('countdownClock');
+            if (clock) clock.innerText = formatted;
+        }
+
+        // LOYALTY STAMPS LOGIC
+        function renderLoyaltyStamps() {
+            const grid = document.getElementById('stampGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= 10; i++) {
+                const stamp = document.createElement('div');
+                if (i <= userLoyaltyStamps) {
+                    stamp.className = "h-10 bg-brand-500 text-white rounded-xl flex items-center justify-center font-bold text-xs shadow-md shadow-brand-500/30 transition-all duration-300 scale-105";
+                    stamp.innerHTML = `<i class="fa-solid fa-check"></i>`;
+                } else {
+                    stamp.className = "h-10 bg-slate-800/80 border border-slate-700 text-slate-400 rounded-xl flex items-center justify-center font-bold text-xs transition-all duration-300";
+                    stamp.innerText = i;
+                }
+                grid.appendChild(stamp);
+            }
+
+            const stampText = document.getElementById('stampCountText');
+            if (stampText) stampText.innerText = `${userLoyaltyStamps} / 10 Hari`;
+        }
+
+        // REVIEWS SUBMISSION
+        function submitReview(event) {
+            event.preventDefault();
+            const name = document.getElementById('revName').value;
+            const rating = document.getElementById('revRating').value;
+            const comment = document.getElementById('revComment').value;
+
+            const reviewsList = document.getElementById('reviewsList');
+            if (!reviewsList) return;
+
+            let starsHtml = '';
+            for (let i = 0; i < rating; i++) {
+                starsHtml += '<i class="fa-solid fa-star"></i>';
+            }
+
+            const newCard = document.createElement('div');
+            newCard.className = "bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs animate-fade-in";
+            newCard.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h4 class="font-bold text-slate-800">${name}</h4>
+                        <div class="text-amber-400 text-xs mt-0.5">${starsHtml}</div>
+                    </div>
+                    <span class="text-[10px] text-slate-400">Baru saja</span>
+                </div>
+                <p class="text-slate-600">"${comment}"</p>
+            `;
+
+            reviewsList.prepend(newCard);
+
+            // Reset Form
+            document.getElementById('revName').value = '';
+            document.getElementById('revComment').value = '';
+            showToast("Terima kasih! Ulasan Anda telah berhasil ditambahkan.");
+        }
+
+        // CHATBOX TOGGLE & MESSAGING
+        function toggleChatbox() {
+            const chatWin = document.getElementById('chatboxWindow');
+            if (chatWin) chatWin.classList.toggle('hidden');
+        }
+
+        // CHATBOX ADMIN DENGAN JAWABAN KENDALA BAN KEMPES / BOCOR & RANTAI COPOT
+        function sendChatMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const chatMessages = document.getElementById('chatMessages');
+            if (!chatMessages) return;
+
+            // Message User
+            const userMsg = document.createElement('div');
+            userMsg.className = "bg-brand-600 text-white p-3 rounded-2xl rounded-tr-none ml-auto max-w-[85%] shadow-sm text-right";
+            userMsg.innerText = text;
+            chatMessages.appendChild(userMsg);
+
+            input.value = '';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Auto Admin Reply Logic dengan kata kunci khusus
+            setTimeout(() => {
+                const adminMsg = document.createElement('div');
+                adminMsg.className = "bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 text-slate-700 max-w-[85%] shadow-sm leading-relaxed";
+                
+                const query = text.toLowerCase();
+                let reply = "Pesan Anda telah diterima oleh Admin (Aura/Maulida/Alghi). Silahkan menuju Pos Garuda UNNES jika membutuhkan bantuan teknis!";
+
+                if (query.includes("kempes") || query.includes("bocor") || query.includes("ban")) {
+                    reply = "🚨 Kendala Ban Kempes / Bocor:\nTenang kak! Mohon infokan lokasi Anda saat ini via chat atau bawa sepeda ke titik terdekat. Petugas lapangan Cycle Hub akan segera menuju lokasi Anda untuk mengganti unit sepeda cadangan secara GRATIS tanpa biaya!";
+                } else if (query.includes("rantai") || query.includes("copot") || query.includes("putus")) {
+                    reply = "🛠️ Kendala Rantai Copot / Bermasalah:\nJangan dipaksakan dikayuh ya kak. Silahkan beri tahu posisi Anda, petugas kami siap meluncur dengan peralatan perbaikan/menukar unit sepeda baru agar perjalanan Anda tetap nyaman!";
+                } else if (query.includes("harga") || query.includes("tarif")) {
+                    reply = "Tarif sewa sepeda reguler mulai Rp8.000 (30 menit) & Rp12.000 (1 jam). Untuk sepeda tandem Rp12.000 (30 mnt) & Rp18.000 (1 jam).";
+                } else if (query.includes("lokasi") || query.includes("pos")) {
+                    reply = "Pos penyewaan Cycle Hub berlokasi di kawasan depan Garuda UNNES ya kak!";
+                }
+
+                adminMsg.innerText = reply;
+                chatMessages.appendChild(adminMsg);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }, 800);
+        }
+
+        // Custom Toast Notification (replaces alert() cleanly)
+        function showToast(message) {
+            let toast = document.getElementById('customToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'customToast';
+                toast.className = 'fixed top-24 left-1/2 transform -translate-x-1/2 z-[100] bg-slate-900 text-white text-xs font-semibold px-5 py-3 rounded-2xl shadow-2xl border border-slate-700 transition-all duration-300 opacity-0 pointer-events-none flex items-center gap-2 max-w-md text-center';
+                document.body.appendChild(toast);
+            }
+            toast.innerText = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
